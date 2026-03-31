@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Wishlist Tracker — MCP Powered</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f13; color: #e8e8f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .app { display: flex; height: 580px; width: 900px; max-width: 100%; border: 0.5px solid #2a2a3e; border-radius: 14px; overflow: hidden; background: #13131a; }
+  .sidebar { width: 280px; border-right: 0.5px solid #1e1e2e; display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 14px 16px; border-bottom: 0.5px solid #1e1e2e; }
+  .app-title { font-size: 15px; font-weight: 600; color: #e8e8f0; }
+  .app-sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .add-btn { width: 100%; margin-top: 10px; padding: 7px; border: 0.5px solid #2a2a3e; border-radius: 8px; background: transparent; color: #e8e8f0; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .add-btn:hover { background: #1a1a2e; }
+  .item-list { flex: 1; overflow-y: auto; }
+  .item-row { padding: 11px 16px; border-bottom: 0.5px solid #1e1e2e; cursor: pointer; }
+  .item-row:hover, .item-row.active { background: #1a1a2e; }
+  .item-name { font-size: 13px; font-weight: 500; color: #e8e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-meta { font-size: 11px; color: #6b7280; margin-top: 3px; display: flex; justify-content: space-between; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+  .badge-wait { background: #1a1a2e; color: #6b7280; border: 0.5px solid #2a2a3e; }
+  .badge-met { background: #1a2e1a; color: #4ade80; }
+  .badge-alert { background: #1a2035; color: #60a5fa; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .detail-header { padding: 14px 18px; border-bottom: 0.5px solid #1e1e2e; }
+  .detail-name { font-size: 15px; font-weight: 600; color: #e8e8f0; }
+  .detail-sub { font-size: 12px; color: #6b7280; margin-top: 3px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; padding: 12px 18px; border-bottom: 0.5px solid #1e1e2e; }
+  .stat { background: #1a1a2e; border-radius: 8px; padding: 9px 11px; }
+  .stat-lbl { font-size: 11px; color: #6b7280; }
+  .stat-val { font-size: 16px; font-weight: 600; color: #e8e8f0; margin-top: 3px; }
+  .actions { display: flex; gap: 6px; padding: 10px 18px; border-bottom: 0.5px solid #1e1e2e; flex-wrap: wrap; }
+  .act-btn { padding: 6px 12px; border: 0.5px solid #2a2a3e; border-radius: 8px; background: transparent; color: #9ca3af; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .act-btn:hover { background: #1a1a2e; color: #e8e8f0; }
+  .act-btn.info { border-color: #3b5bdb; color: #818cf8; }
+  .act-btn.danger { color: #f87171; }
+  .log { flex: 1; overflow-y: auto; padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .log-entry { font-size: 13px; line-height: 1.5; padding: 8px 12px; border-radius: 8px; }
+  .log-entry.system { background: #1a1a2e; color: #6b7280; font-size: 12px; }
+  .log-entry.action { border: 0.5px solid #1e1e2e; color: #e8e8f0; }
+  .log-tool { font-size: 10px; padding: 1px 7px; border-radius: 20px; background: #0f2e1f; color: #4ade80; display: inline-block; margin-bottom: 5px; font-weight: 500; }
+  .log-result { border: 0.5px solid #1e3a1e; background: #0f1f0f; color: #d1fae5; }
+  .input-row { padding: 10px 16px; border-top: 0.5px solid #1e1e2e; display: flex; gap: 8px; }
+  .chat-in { flex: 1; padding: 7px 11px; border: 0.5px solid #2a2a3e; border-radius: 8px; background: #13131a; color: #e8e8f0; font-size: 13px; font-family: inherit; outline: none; }
+  .chat-in:focus { border-color: #4f46e5; }
+  .send-btn { padding: 7px 14px; border: 0.5px solid #2a2a3e; border-radius: 8px; background: transparent; color: #e8e8f0; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .send-btn:hover { background: #1a1a2e; }
+  .no-select { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 30px; text-align: center; color: #6b7280; }
+  .modal-wrap { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 20; border-radius: 14px; }
+  .modal { background: #16161f; border: 0.5px solid #2a2a3e; border-radius: 14px; padding: 20px; width: 270px; }
+  .modal h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #e8e8f0; }
+  .field { margin-bottom: 9px; }
+  .field label { font-size: 11px; color: #6b7280; display: block; margin-bottom: 3px; }
+  .field input, .field select { width: 100%; padding: 7px 10px; border: 0.5px solid #2a2a3e; border-radius: 8px; background: #13131a; color: #e8e8f0; font-size: 13px; font-family: inherit; outline: none; }
+  .field input:focus, .field select:focus { border-color: #4f46e5; }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .price-result { font-size: 22px; font-weight: 700; color: #4ade80; }
+  .note { font-size: 12px; color: #6b7280; margin-top: 6px; padding: 8px 12px; background: #1a1a2e; border-radius: 8px; border-left: 2px solid #4f46e5; }
+</style>
+</head>
+<body>
+<div class="app" style="position:relative" id="root">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="app-title">Wishlist Tracker</div>
+      <div class="app-sub">Claude + MCP powered</div>
+      <button class="add-btn" onclick="showModal()">+ Add item</button>
+    </div>
+    <div class="item-list" id="item-list"></div>
+  </div>
+
+  <div class="main" id="main-panel">
+    <div class="no-select" id="no-select">
+      <div style="font-size:32px">🛒</div>
+      <div style="font-size:14px;font-weight:600;color:#e8e8f0">Select an item to begin</div>
+      <div style="font-size:13px">Claude will check prices, find stores,<br>and send email alerts via Gmail MCP</div>
+      <div class="note" style="margin-top:8px;max-width:280px">
+        <strong style="color:#818cf8">How MCP works here:</strong><br>
+        Each action sends a structured prompt to Claude in the chat. Claude uses Web Search MCP for prices and Gmail MCP for alerts — no backend required.
+      </div>
+    </div>
+
+    <div id="detail" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="detail-header">
+        <div class="detail-name" id="d-name"></div>
+        <div class="detail-sub" id="d-sub"></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-lbl">Target price</div><div class="stat-val" id="d-target"></div></div>
+        <div class="stat"><div class="stat-lbl">Last checked</div><div class="stat-val" id="d-checked" style="font-size:12px;margin-top:5px"></div></div>
+        <div class="stat"><div class="stat-lbl">Status</div><div class="stat-val" id="d-status" style="font-size:12px;margin-top:5px"></div></div>
+      </div>
+      <div class="actions">
+        <button class="act-btn info" onclick="action('price')">Search prices ↗</button>
+        <button class="act-btn" onclick="action('stores')">Find stores ↗</button>
+        <button class="act-btn" onclick="action('alert')">Send email alert ↗</button>
+        <button class="act-btn" onclick="action('advice')">Buy now? ↗</button>
+        <button class="act-btn danger" onclick="removeItem()">Remove</button>
+      </div>
+      <div class="log" id="log"></div>
+      <div class="input-row">
+        <input class="chat-in" id="chat-in" placeholder="Ask Claude anything about this item…" />
+        <button class="send-btn" onclick="sendCustom()">Ask Claude ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-wrap" id="modal" style="display:none">
+    <div class="modal">
+      <h3>Add wishlist item</h3>
+      <div class="field"><label>Item name</label><input id="m-name" placeholder="e.g. Sony WH-1000XM5" /></div>
+      <div class="field"><label>Category</label>
+        <select id="m-cat">
+          <option>Electronics</option><option>Home</option><option>Gaming</option>
+          <option>Fashion</option><option>Books</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Target price ($)</label><input id="m-price" type="number" placeholder="280" /></div>
+      <div class="field"><label>Your email (for alerts)</label><input id="m-email" type="email" placeholder="you@email.com" /></div>
+      <div class="modal-btns">
+        <button class="act-btn" onclick="hideModal()">Cancel</button>
+        <button class="act-btn info" onclick="saveItem()">Add item</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let items = [
+  { id:1, name:"Sony WH-1000XM5 Headphones", cat:"Electronics", target:280, email:"", checked:"Never", status:"Waiting", log:[] },
+  { id:2, name:"Dyson V15 Detect Vacuum",     cat:"Home",        target:500, email:"", checked:"Never", status:"Waiting", log:[] },
+  { id:3, name:"Nintendo Switch OLED",         cat:"Gaming",      target:300, email:"", checked:"Never", status:"Waiting", log:[] },
+];
+let sel = null;
+
+function ts() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+
+function renderList() {
+  document.getElementById('item-list').innerHTML = items.map(it => `
+    <div class="item-row ${sel?.id===it.id?'active':''}" onclick="selectItem(${it.id})">
+      <div class="item-name">${it.name}</div>
+      <div class="item-meta">
+        <span>$${it.target} target</span>
+        <span class="badge ${it.status==='Price met!'?'badge-met':it.status==='Alert sent'?'badge-alert':'badge-wait'}">${it.status}</span>
+      </div>
+    </div>`).join('');
+}
+
+function selectItem(id) {
+  sel = items.find(i=>i.id===id);
+  document.getElementById('no-select').style.display='none';
+  const d = document.getElementById('detail');
+  d.style.display='flex'; d.style.flexDirection='column'; d.style.flex='1'; d.style.overflow='hidden';
+  document.getElementById('d-name').textContent = sel.name;
+  document.getElementById('d-sub').textContent = sel.cat + ' · Target: $' + sel.target + (sel.email ? ' · ' + sel.email : '');
+  document.getElementById('d-target').textContent = '$' + sel.target;
+  document.getElementById('d-checked').textContent = sel.checked;
+  document.getElementById('d-status').textContent = sel.status;
+  renderLog(); renderList();
+}
+
+function renderLog() {
+  const el = document.getElementById('log');
+  if (!sel.log.length) {
+    el.innerHTML = '<div class="log-entry system">No activity yet. Use the buttons above to get started.</div>';
+    return;
+  }
+  el.innerHTML = sel.log.map(e=>`
+    <div class="log-entry ${e.type}">
+      ${e.tool ? `<div class="log-tool">${e.tool}</div>` : ''}
+      <div>${e.msg}</div>
+    </div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function addLog(type, msg, tool) {
+  sel.log.push({type, msg, tool: tool||null});
+  items[items.findIndex(i=>i.id===sel.id)] = sel;
+  renderLog();
+}
+
+function updateStatus(status) {
+  sel.status = status; sel.checked = ts();
+  items[items.findIndex(i=>i.id===sel.id)] = sel;
+  document.getElementById('d-checked').textContent = sel.checked;
+  document.getElementById('d-status').textContent = sel.status;
+  renderList();
+}
+
+function buildPrompt(type) {
+  const n = sel.name, t = sel.target, e = sel.email, c = sel.cat;
+  if (type==='price')
+    return `[WISHLIST TRACKER — Price Check]\nItem: "${n}" (${c})\nTarget price: $${t}\n\nPlease use web search to find the current best price for this item across major retailers (Amazon, Best Buy, Walmart, Target, Costco). Report: (1) the best price found and where, (2) whether it meets my $${t} target, (3) a brief buy/wait recommendation. Keep it concise.`;
+  if (type==='stores')
+    return `[WISHLIST TRACKER — Store Finder]\nItem: "${n}"\nTarget price: $${t}\n\nUse web search to find the top 3-4 retailers (online and physical) currently carrying this item. For each, list the store name, price if available, and whether it's in stock. Format as a clean list.`;
+  if (type==='alert') {
+    const emailNote = e ? `Send the alert to: ${e}` : `No email saved — draft the alert and ask the user what address to send it to.`;
+    return `[WISHLIST TRACKER — Email Alert]\nItem: "${n}"\nTarget price: $${t}\n${emailNote}\n\nUse Gmail MCP to send a friendly price alert email. Subject: "Wishlist Alert: Time to check on ${n}". Body should mention the $${t} target and suggest they check prices now. Keep it short.`;
+  }
+  if (type==='advice')
+    return `[WISHLIST TRACKER — Buy Advice]\nItem: "${n}" (${c})\nTarget price: $${t}\n\nSearch the web to find: (1) Is this item currently on sale or near a historic low? (2) Are there upcoming sales events where it might drop? (3) Your honest recommendation: buy now or wait?`;
+}
+
+function action(type) {
+  if (!sel) return;
+  const toolMap = { price:'Web Search MCP', stores:'Web Search MCP', alert:'Gmail MCP', advice:'Web Search MCP' };
+  const labelMap = { price:'Searching current prices…', stores:'Finding stores…', alert:'Drafting alert email…', advice:'Researching buy timing…' };
+  addLog('action', labelMap[type], toolMap[type]);
+  if (type==='alert') updateStatus('Alert sent');
+  else updateStatus('Checking…');
+
+  const prompt = buildPrompt(type);
+  // In claude.ai, this fires into the chat. Standalone: copy prompt to clipboard as fallback.
+  if (typeof sendPrompt === 'function') {
+    sendPrompt(prompt);
+  } else {
+    navigator.clipboard.writeText(prompt).catch(()=>{});
+    addLog('system', '📋 Prompt copied to clipboard — paste it into Claude to get your answer.');
+  }
+}
+
+function sendCustom() {
+  const input = document.getElementById('chat-in');
+  const msg = input.value.trim();
+  if (!msg || !sel) return;
+  input.value = '';
+  addLog('action', msg, null);
+  const prompt = `[WISHLIST TRACKER — "${sel.name}" · Target $${sel.target}]\n\nUser question: ${msg}\n\nAnswer helpfully. Use web search if the question involves current prices, availability, or recent info.`;
+  if (typeof sendPrompt === 'function') sendPrompt(prompt);
+  else { navigator.clipboard.writeText(prompt).catch(()=>{}); addLog('system','📋 Prompt copied — paste into Claude.'); }
+}
+
+document.getElementById('chat-in').addEventListener('keydown', e => { if (e.key==='Enter') sendCustom(); });
+
+function showModal() { document.getElementById('modal').style.display='flex'; }
+function hideModal() { document.getElementById('modal').style.display='none'; }
+
+function saveItem() {
+  const name = document.getElementById('m-name').value.trim();
+  const price = parseFloat(document.getElementById('m-price').value);
+  if (!name || !price) return;
+  const item = { id:Date.now(), name, cat:document.getElementById('m-cat').value, target:price, email:document.getElementById('m-email').value.trim(), checked:'Never', status:'Waiting', log:[] };
+  items.push(item); hideModal();
+  ['m-name','m-price','m-email'].forEach(id=>document.getElementById(id).value='');
+  renderList(); selectItem(item.id);
+}
+
+function removeItem() {
+  items = items.filter(i=>i.id!==sel.id); sel=null;
+  document.getElementById('detail').style.display='none';
+  document.getElementById('no-select').style.display='flex';
+  renderList();
+}
+
+renderList();
+</script>
+</body>
+</html>
